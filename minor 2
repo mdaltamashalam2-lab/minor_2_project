@@ -1,0 +1,64 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+
+# --- 1. DATA ENGINE: Generate or Load Data ---
+file_name = 'class_grades.csv'
+if not os.path.exists(file_name):
+    data = {
+        'Student': ['Alice', 'Bob', 'Charlie', 'Diana', 'Ethan', 'Fiona', 'George'],
+        'Math': [85, 58, 92, 45, 88, 72, 60],
+        'Science': [92, 62, 85, 50, 79, 88, 65],
+        'English': [78, 70, 80, 55, 82, 91, 58]
+    }
+    pd.DataFrame(data).to_csv(file_name, index=False)
+
+df = pd.read_csv(file_name)
+
+# --- 2. ANALYTICS ENGINE: Feature Engineering ---
+subjects = ['Math', 'Science', 'English']
+
+# Calculate aggregates
+df['Total'] = df[subjects].sum(axis=1)
+df['Avg_%'] = (df['Total'] / (len(subjects) * 100)) * 100
+df['Rank'] = df['Avg_%'].rank(ascending=False, method='min')
+
+# Identify Strength: Find the column name with the max value for each row
+df['Best_Subject'] = df[subjects].idxmax(axis=1)
+
+# Categorize Performance
+def categorize(score):
+    if score >= 80: return 'Elite'
+    if score >= 60: return 'Stable'
+    return 'At Risk'
+
+df['Category'] = df['Avg_%'].apply(categorize)
+
+# --- 3. REPORTING: Console Output ---
+print("      STUDENT PERFORMANCE REPORT")
+print("="*40)
+print(df[['Student', 'Avg_%', 'Best_Subject', 'Category', 'Rank']].sort_values(by='Rank'))
+print("="*40)
+
+# --- 4. VISUALIZATION ENGINE ---
+plt.style.use('ggplot')
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+# Chart 1: Performance Benchmarking (Bar Chart)
+# Colors mapped to category
+colors = df['Category'].map({'Elite': '#2ecc71', 'Stable': '#f1c40f', 'At Risk': '#e74c3c'})
+bars = ax1.bar(df['Student'], df['Avg_%'], color=colors)
+ax1.set_title('Student Percentage & Risk Assessment')
+ax1.set_ylabel('Percentage (%)')
+ax1.axhline(60, color='black', linestyle='--', alpha=0.3) # Passing Line
+
+# Chart 2: Subject Strength Distribution (Pie Chart)
+df['Best_Subject'].value_counts().plot(kind='pie', ax=ax2, autopct='%1.1f%%', 
+                                      colors=['#3498db', '#9b59b6', '#e67e22'],
+                                      startangle=140)
+ax2.set_title('Class Strength by Subject')
+ax2.set_ylabel('')
+
+plt.tight_layout()
+plt.show()
